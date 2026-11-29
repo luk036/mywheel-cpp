@@ -27,17 +27,22 @@ ctest --test-dir build --output-on-failure
 ### xmake (Alternative)
 
 ```bash
-# Build
-xmake
+# Configure and build
+xmake f -m release -y
+xmake -y
 
 # Build and run tests
-xmake test
+xmake test -v
 
 # Run tests directly
 xmake run test_mywheel
 
 # Run a single test
 xmake run test_mywheel --test-case="Test Lict"
+
+# Skip the test suite / install headers + CMake package files
+xmake f -m release -y --tests=n
+xmake install -o staging
 ```
 
 ## Code Formatting
