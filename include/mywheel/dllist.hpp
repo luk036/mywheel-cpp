@@ -112,10 +112,16 @@ template <typename T> class Dllist {
     Dllist(const Dllist&) = delete;                               // don't copy
     constexpr auto operator=(const Dllist&) -> Dllist& = delete;  // don't assign
     constexpr Dllist(Dllist&& other) noexcept : head(std::move(other.head)) {
-        // Fix self-referencing sentinel pointers after move.
-        // If the list was empty, head.next/prev pointed to other.head.
-        if (this->head.next == &other.head) this->head.next = &this->head;
-        if (this->head.prev == &other.head) this->head.prev = &this->head;
+        // Fix sentinel and adjacent node pointers after move.
+        if (this->head.next == &other.head) {
+            this->head.next = &this->head;
+            this->head.prev = &this->head;
+        } else {
+            this->head.next->prev = &this->head;
+            this->head.prev->next = &this->head;
+        }
+        other.head.next = &other.head;
+        other.head.prev = &other.head;
     }
     constexpr auto operator=(Dllist&&) noexcept -> Dllist& = delete;  // don't assign
 
