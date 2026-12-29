@@ -71,3 +71,64 @@ TEST_CASE("Test dllist pop") {
     L1.pop();
     CHECK(L1.is_empty());
 }
+
+TEST_CASE("Move non-empty dllist preserves boundaries and empties source") {
+    Dllink<int> first{1}, second{2}, added{3};
+    Dllist<int> source{0};
+    source.append(first);
+    source.append(second);
+    Dllist<int> destination{std::move(source)};
+    REQUIRE(source.is_empty());
+    CHECK_EQ(&destination.popleft(), &first);
+    CHECK_EQ(&destination.pop(), &second);
+    CHECK(destination.is_empty());
+    source.append(added);
+    CHECK_EQ(&source.pop(), &added);
+    CHECK(source.is_empty());
+}
+
+TEST_CASE("Move singleton dllist preserves both sentinel links") {
+    Dllink<int> only{1};
+    Dllist<int> source{0};
+    source.append(only);
+    Dllist<int> destination{std::move(source)};
+    REQUIRE(source.is_empty());
+    CHECK_EQ(&destination.popleft(), &only);
+    CHECK(destination.is_empty());
+}
+
+TEST_CASE("Move empty dllist leaves two valid empty lists") {
+    Dllink<int> first{1}, second{2};
+    Dllist<int> source{0};
+    Dllist<int> destination{std::move(source)};
+    REQUIRE(source.is_empty());
+    REQUIRE(destination.is_empty());
+    source.append(first);
+    destination.append(second);
+    CHECK_EQ(&source.pop(), &first);
+    CHECK_EQ(&destination.pop(), &second);
+    CHECK(source.is_empty());
+    CHECK(destination.is_empty());
+}
+
+TEST_CASE("Moved dllist survives destruction of its original sentinel") {
+    Dllink<int> first{1}, second{2};
+    auto destination = [&] {
+        Dllist<int> source{0};
+        source.append(first);
+        source.append(second);
+        return Dllist<int>{std::move(source)};
+    }();
+
+    auto it = destination.begin();
+    REQUIRE(it != destination.end());
+    CHECK_EQ((*it).data, 1);
+    ++it;
+    REQUIRE(it != destination.end());
+    CHECK_EQ((*it).data, 2);
+    ++it;
+    CHECK(it == destination.end());
+    CHECK_EQ(&destination.pop(), &second);
+    CHECK_EQ(&destination.popleft(), &first);
+    CHECK(destination.is_empty());
+}
